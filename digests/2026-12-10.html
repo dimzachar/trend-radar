@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trend Radar — 2026-12-10</title>
+<style>
+  :root{
+    --bg:#f6f5f1; --panel:#fff; --ink:#1c1b19; --muted:#6b6862; --line:#e6e3dc;
+    --accent:#4b3fd1; --accent-soft:#ecebfb;
+    --new:#0f8a5f; --new-soft:#e3f4ec; --hot:#c2410c; --hot-soft:#fdeee4;
+    --cross:#8a5a00; --cross-soft:#fbf1d9; --sticky:#0e7490; --sticky-soft:#e0f2f6;
+    --gh:#24292f; --ts:#5a4fb0; --hn:#ff6600; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111110; --panel:#1b1a18; --ink:#eeece6; --muted:#9b978e; --line:#2c2a27;
+      --accent:#a59cff; --accent-soft:#25233d; --new:#4cc995; --new-soft:#15291f;
+      --hot:#ff8a50; --hot-soft:#2e1c12; --cross:#e5b64a; --cross-soft:#2b2412;
+      --sticky:#5cc8e0; --sticky-soft:#11262b; --gh:#c9d1d9;
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:inherit;text-decoration:none} a:hover{text-decoration:underline}
+  .wrap{max-width:1120px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:conic-gradient(from 200deg,var(--accent),#d65cff,#ff9a5c,var(--accent));display:grid;place-items:center}
+  .logo::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--panel)}
+  h1{font-size:22px;margin:0;letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:13px}
+  .datenav{display:flex;gap:6px}
+  .btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:9px;padding:7px 12px;font-size:13px}
+  .btn.off{opacity:.4;pointer-events:none}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat b{display:block;font-size:24px;letter-spacing:-.02em}
+  .stat span{color:var(--muted);font-size:12.5px}
+  .grid{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center}
+  .card h2 small{color:var(--muted);font-weight:400;font-size:12.5px}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-bottom:20px}
+  .theme{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);cursor:pointer}
+  .theme.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .theme .t{font-weight:600;display:flex;justify-content:space-between}
+  .theme .t em{font-style:normal;color:var(--muted);font-weight:400;font-size:12.5px}
+  .bar{height:6px;border-radius:99px;background:var(--line);margin:10px 0;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+  .theme p{margin:0;color:var(--muted);font-size:13px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:99px;padding:5px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+  .tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tab sup{font-size:10px;margin-left:2px}
+  .repo{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+  .repo:first-child{border-top:0}
+  .rank{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px;padding-top:2px}
+  .name{font-weight:600} .name span{color:var(--muted);font-weight:400}
+  .desc{color:var(--muted);font-size:13.5px;margin:2px 0 6px;overflow-wrap:anywhere}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px}
+  .pill{border-radius:99px;padding:2px 8px;font-weight:500}
+  .pill.new{background:var(--new-soft);color:var(--new)} .pill.hot{background:var(--hot-soft);color:var(--hot)}
+  .pill.cross{background:var(--cross-soft);color:var(--cross)} .pill.sticky{background:var(--sticky-soft);color:var(--sticky)}
+  .pill.multi,.pill.tag{background:var(--accent-soft);color:var(--accent)}
+  .src{display:inline-flex;gap:3px}
+  .src i{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:700;color:#fff}
+  .src .gh{background:var(--gh);color:var(--bg)} .src .ts{background:var(--ts)} .src .hn{background:var(--hn)}
+  .lang,.muted{color:var(--muted)}
+  .delta{text-align:right;font-variant-numeric:tabular-nums;min-width:86px}
+  .delta b{display:block;font-size:16px;color:var(--new)}
+  .delta span{color:var(--muted);font-size:12px}
+  svg.spark{display:block;margin-left:auto;margin-top:4px;color:var(--accent)}
+  .idea{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:0 0 14px}
+  .idea b{display:block} .idea p{margin:2px 0 0;color:var(--muted);font-size:13px}
+  .idea .why{font-size:12px;color:var(--accent);margin-top:4px}
+  .side{display:flex;flex-direction:column;gap:20px}
+  .srcrow{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:13px}
+  .srcrow:first-of-type{border-top:0}
+  .ok{color:var(--new)} .bad{color:var(--hot)}
+  .note{font-size:12px;color:var(--muted);margin-top:10px}
+  .banner{background:var(--cross-soft);color:var(--cross);border-radius:10px;padding:9px 12px;font-size:12.5px;margin-bottom:18px}
+  footer{color:var(--muted);font-size:12px;margin-top:30px;text-align:center}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+const D = {"date": "2026-12-10", "history_days": 7, "generated": "09:54 UTC", "counts": {"gh": 12, "ts": 25, "hn": 3}, "stats": {"unique": 30, "multi": 10, "new": 8, "top_theme": "Other", "top_theme_share": 33}, "themes": [{"name": "LLMs & inference", "count": 7, "width": 77, "examples": ["magnitude", "Argus", "Game-Anything", "Arke", "gpui"]}, {"name": "Agent skills & plugins", "count": 7, "width": 53, "examples": ["LangBot", "context-mode", "dsh-Go", "langcore-live2d-studio", "ruflo"]}, {"name": "Agent orchestration", "count": 2, "width": 31, "examples": ["orca", "rancher"]}, {"name": "AI video & media", "count": 2, "width": 13, "examples": ["locally-uncensored", "Concat"]}, {"name": "Security & privacy", "count": 1, "width": 10, "examples": ["Decepticon"]}, {"name": "Finance & trading", "count": 1, "width": 7, "examples": ["awesome-claude-trading"]}, {"name": "Web data & scraping", "count": 1, "width": 4, "examples": ["ipadn"]}], "repos": [{"slug": "tiann/iDroid", "desc": "1.6k", "lang": "C++", "today": 1600, "today_by": {"ts": 1600}, "total": 3022, "src": ["hn", "ts"], "sig": ["new", "multi"], "tags": [], "mentions": ["Hacker News", "X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 0, 1600], "hn": {"points": 248, "comments": 91, "id": "50833569"}}, {"slug": "magnitudedev/magnitude", "desc": "Open source inference engine that spreads models across your GPU, RAM, and SSD so they run on everyday Macs and PCs. Works on Apple Silicon, NVIDIA, AMD, Intel, or just a CPU.", "lang": "Rust", "today": 1598, "today_by": {"gh": 1598, "ts": 787}, "total": 15550, "src": ["gh", "ts"], "sig": ["sticky", "multi"], "tags": ["LLM inference"], "mentions": ["Hacker News", "Reddit", "X"], "theme": "LLMs & inference", "hist": [0, 0, 658, 1026, 1416, 1600, 1598], "hn": null}, {"slug": "hindsightai/hindsight", "desc": "Hindsight: Agent Memory That Learns", "lang": "Python", "today": 1573, "today_by": {"gh": 1573, "ts": 563}, "total": 68922, "src": ["gh", "ts"], "sig": ["hot", "multi"], "tags": ["AI memory"], "mentions": ["Hacker News", "Reddit", "X"], "theme": "Other", "hist": [345, 0, 0, 0, 1500, 1563, 1573], "hn": null}, {"slug": "XiaomingX/ai-money-maker-handbook", "desc": "ai副业赚钱大集合，教你如何利用ai做一些副业项目，赚取更多额外收益。The Ultimate Guide to Making Money with AI Side Hustles: Learn how to leverage AI for some cool side gigs and rake in some extra cash. Check out the English version for more insights.", "lang": "CSS", "today": 712, "today_by": {"gh": 232, "ts": 712}, "total": 10395, "src": ["gh", "ts"], "sig": ["multi"], "tags": ["Curated list"], "mentions": ["X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 217, 712], "hn": null}, {"slug": "BitterSecurity/Decepticon", "desc": "Autonomous Hacking Agent for Red Team", "lang": "Python", "today": 601, "today_by": {"gh": 601, "ts": 400}, "total": 10320, "src": ["gh", "ts"], "sig": ["sticky", "multi"], "tags": ["AI agent", "Pentesting"], "mentions": ["X"], "theme": "Security & privacy", "hist": [0, 0, 73, 751, 713, 628, 601], "hn": null}, {"slug": "PurpleDoubleD/locally-uncensored", "desc": "The all-in-one local AI studio for your desktop: chat, image and video generation and a coding agent in one free, open source app. Windows and Linux. No Docker, no terminal, no cloud required.", "lang": "TypeScript", "today": 504, "today_by": {"gh": 504, "ts": 447}, "total": 6750, "src": ["gh", "ts"], "sig": ["multi"], "tags": [], "mentions": ["Reddit", "X"], "theme": "AI video & media", "hist": [0, 0, 0, 0, 0, 697, 504], "hn": null}, {"slug": "langbot-app/LangBot", "desc": "Production-grade platform for building agentic IM bots - 生产级多平台智能机器人开发平台/ Workflow、Agent、知识库编排、插件系统 / Bots for Discord / Slack / LINE / Telegram / WeChat(企业微信, 企微智能机器人, 公众号) / 飞书 / 钉钉 / QQ / Matrix e.g. Integrated with ChatGPT(GPT), DeepSeek, Dify, n8n, Langflow, Coze, Claude, Gemini, GLM, Ollama, SiliconFlow, Kimi, openclaw / hermes agent, Multica", "lang": "Python", "today": 430, "today_by": {"gh": 265, "ts": 430}, "total": 21017, "src": ["gh", "ts"], "sig": ["multi"], "tags": ["Messaging bot"], "mentions": ["X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 454, 430], "hn": null}, {"slug": "facebookresearch/universal-brain", "desc": "Universal Brain Model: a single foundation model for EEG, MEG, iEEG, fMRI and fNIRS", "lang": "Jupyter Notebook", "today": 407, "today_by": {"ts": 407}, "total": 776, "src": ["hn", "ts"], "sig": ["new", "multi"], "tags": [], "mentions": ["Hacker News", "X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 0, 407], "hn": {"points": 220, "comments": 126, "id": "50832741"}}, {"slug": "ethanplusai/sellbird", "desc": "Sellbird (formerly Harvey): the open-source outreach platform that runs on your Claude or ChatGPT plan. Finds companies and decision makers, verifies emails, writes personal cold email, sends it and handles the replies.", "lang": "Python", "today": 338, "today_by": {"gh": 264, "ts": 338}, "total": 10130, "src": ["gh", "ts"], "sig": ["multi"], "tags": ["AI agent"], "mentions": ["X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 241, 338], "hn": null}, {"slug": "mksglu/context-mode", "desc": "Free, local plugin that keeps tool output out of your coding agent's context window. Sandbox and SQLite FTS5 search, 99% fewer bytes in context. Works with Claude Code, Codex, Pi, OMP, OpenCode, Gemini CLI, Copilot CLI and 4 more agents. Zero telemetry.", "lang": "JavaScript", "today": 222, "today_by": {"gh": 114, "ts": 222}, "total": 35595, "src": ["gh", "ts"], "sig": ["multi"], "tags": ["AI coding assistant", "MCP"], "mentions": ["Hacker News", "Reddit", "X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 175, 222], "hn": null}, {"slug": "stablyai/orca", "desc": "Orca lets you run a fleet of bots with your own subscription (e.g. Claude Code, Grok, Agy, Codex). Available on desktop, mobile and remote runtime.", "lang": "TypeScript", "today": 1800, "today_by": {"ts": 1800}, "total": 131447, "src": ["ts"], "sig": ["sticky"], "tags": ["AI agent", "AI coding assistant"], "mentions": ["Reddit", "X"], "theme": "Agent orchestration", "hist": [2100, 1700, 0, 2900, 3100, 2800, 1800], "hn": null}, {"slug": "Ray-lea/Argus", "desc": "现代 Windows 任务管理器 · A modern task manager for Windows, built with Rust and GPUI Kit.", "lang": "Rust", "today": 1100, "today_by": {"ts": 1100}, "total": 4015, "src": ["ts"], "sig": ["sticky"], "tags": [], "mentions": ["X"], "theme": "LLMs & inference", "hist": [366, 1100, 1800, 1100, 1300, 1200, 1100], "hn": null}, {"slug": "ccch1mneyyy/dsh-Go", "desc": "dsh-go — DeepSeek Harness 装进口袋：手机本机运行，也能遥控你的电脑。", "lang": "Dart", "today": 1000, "today_by": {"ts": 1000}, "total": 41701, "src": ["ts"], "sig": [], "tags": ["AI chat"], "mentions": ["X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 807, 1000], "hn": null}, {"slug": "bilalgursen/liquid-glass", "desc": "Open-source glass controls for React: every button, switch and slider is a refracting WebGL lens with spring physics.", "lang": "TypeScript", "today": 972, "today_by": {"ts": 972}, "total": 847, "src": ["ts"], "sig": [], "tags": ["UI components"], "mentions": ["X"], "theme": "Other", "hist": [0, 0, 899, 801, 0, 0, 972], "hn": null}, {"slug": "HKUDS/Game-Anything", "desc": "Game-Anything: Play Games. Learn Anything", "lang": "JavaScript", "today": 750, "today_by": {"ts": 750}, "total": 852, "src": ["ts"], "sig": [], "tags": [], "mentions": ["X"], "theme": "LLMs & inference", "hist": [0, 0, 0, 1600, 1200, 974, 750], "hn": null}, {"slug": "Misakago/langcore-live2d-studio", "desc": "Zero-SDK WebGL2 Live2D Studio for LangCore (47-part Nano Banana 3 rig, Physics3, local ARKit 52 privacy face tracking, 5-language desktop & mobile UI + Agent Skill)", "lang": "TypeScript", "today": 631, "today_by": {"ts": 631}, "total": 972, "src": ["ts"], "sig": ["new"], "tags": [], "mentions": ["X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 0, 631], "hn": null}, {"slug": "Koimsurai/Arke", "desc": "A fast, beautiful file explorer for Windows that never makes you wait. Built with Rust and GPUI.", "lang": "Rust", "today": 518, "today_by": {"ts": 518}, "total": 5727, "src": ["ts"], "sig": [], "tags": ["File manager"], "mentions": ["Hacker News", "X"], "theme": "LLMs & inference", "hist": [0, 0, 0, 0, 1000, 973, 518], "hn": null}, {"slug": "zed-industries/gpui", "desc": "A GPU-accelerated, open-source UI framework for Rust that combines immediate and retained modes. 🚀", "lang": "", "today": 498, "today_by": {"ts": 498}, "total": 1261, "src": ["ts"], "sig": [], "tags": [], "mentions": ["Hacker News", "X"], "theme": "LLMs & inference", "hist": [0, 0, 0, 0, 0, 0, 498], "hn": null}, {"slug": "ruvnet/ruflo", "desc": "🌊 The original agent harness. Deploy intelligent multi-player swarms, coordinate autonomous workflows, and build conversational AI systems. Features adaptive memory, self-learning intelligence, federation, vector RAG integration, and native Claude Code / Codex / Hermes and many more Integrated", "lang": "TypeScript", "today": 465, "today_by": {"gh": 465}, "total": 83963, "src": ["gh"], "sig": [], "tags": [], "mentions": [], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 222, 470, 465], "hn": null}, {"slug": "RitOnchain/awesome-claude-trading", "desc": "Curated list of awesome Claude trading resources.", "lang": "Python", "today": 456, "today_by": {"ts": 456}, "total": 1515, "src": ["ts"], "sig": [], "tags": ["Learning resources"], "mentions": ["X"], "theme": "Finance & trading", "hist": [0, 0, 0, 0, 0, 2800, 456], "hn": null}, {"slug": "google-gemini/demolab", "desc": "Skills, prompts, and scripts used to build and reproduce Gemini model demos", "lang": "", "today": 373, "today_by": {"ts": 373}, "total": 1082, "src": ["ts"], "sig": [], "tags": ["AI skills"], "mentions": ["X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 796, 373], "hn": null}, {"slug": "unslothai/unsloth", "desc": "Local UI to run and train LLMs and diffusion models. Supports GGUF, MLX, Qwen4, DeepSeek-V4.1, MiniMax-H3, Gemma 4, FLUX and more.", "lang": "Python", "today": 344, "today_by": {"gh": 344}, "total": 83056, "src": ["gh"], "sig": ["sticky"], "tags": [], "mentions": [], "theme": "LLMs & inference", "hist": [0, 175, 476, 483, 464, 344, 344], "hn": null}, {"slug": "jub0t/Concat", "desc": "The open-source CapCut alternative.", "lang": "Rust", "today": 297, "today_by": {"ts": 297}, "total": 21461, "src": ["ts"], "sig": [], "tags": ["Video editing"], "mentions": ["Hacker News", "Reddit", "X"], "theme": "AI video & media", "hist": [0, 0, 0, 0, 0, 0, 297], "hn": null}, {"slug": "githubnext/projections", "desc": "Review code changes (without reviewing code)", "lang": "Rust", "today": 249, "today_by": {"ts": 249}, "total": 593, "src": ["ts"], "sig": ["new"], "tags": [], "mentions": ["Hacker News", "X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 0, 249], "hn": null}, {"slug": "KKKKhazix/khazix-skills", "desc": " Agent Skills: leader（帮你定义目标）, neat-freak 洁癖, hv-analysis, khazix-writer & more — Claude Code, Codex & 40+ agents", "lang": "Python", "today": 233, "today_by": {"ts": 233}, "total": 23118, "src": ["ts"], "sig": ["new"], "tags": ["AI skills"], "mentions": ["X"], "theme": "Agent skills & plugins", "hist": [0, 0, 0, 0, 0, 0, 233], "hn": null}, {"slug": "skuza-oss/vodka", "desc": "VODKA — high-performance Windows D3D12 Xbox Series compatibility layer and desktop launcher by skuza", "lang": "HLSL", "today": 231, "today_by": {"ts": 231}, "total": 600, "src": ["ts"], "sig": ["new"], "tags": [], "mentions": ["X"], "theme": "Other", "hist": [0, 0, 0, 0, 0, 0, 231], "hn": null}, {"slug": "mengangs/ipadn", "desc": "iOS App Store IPA downloader & installer (GPL-2.0). Public repo archived at v2.3.5; v2.3.6+ updates & source via Afdian (afdian.com/a/mengangs) & @ipadn_bot; announcements: t.me/ipadn_official", "lang": "Swift", "today": 229, "today_by": {"ts": 229}, "total": 2060, "src": ["ts"], "sig": ["new"], "tags": [], "mentions": ["X"], "theme": "Web data & scraping", "hist": [0, 0, 0, 0, 0, 0, 229], "hn": null}, {"slug": "elastic/elasticsearch", "desc": "Free and Open Source, Distributed, RESTful Search Engine", "lang": "Java", "today": 202, "today_by": {"gh": 202}, "total": 79316, "src": ["gh"], "sig": ["hot"], "tags": [], "mentions": [], "theme": "Other", "hist": [0, 0, 0, 0, 71, 196, 202], "hn": null}, {"slug": "rancher/rancher", "desc": "Complete container management platform", "lang": "Go", "today": 169, "today_by": {"gh": 169}, "total": 26425, "src": ["gh"], "sig": ["hot"], "tags": [], "mentions": [], "theme": "Agent orchestration", "hist": [0, 0, 0, 0, 58, 168, 169], "hn": null}, {"slug": "apple-aiml-research/ml-simplefold", "desc": "Simplefold2: Efficient Biomolecular Co-Folding with Transformers", "lang": "Python", "today": 0, "today_by": {}, "total": 1060, "src": ["hn"], "sig": ["new"], "tags": [], "mentions": ["Hacker News"], "theme": "LLMs & inference", "hist": [0, 0, 0, 0, 0, 0, 0], "hn": {"points": 18, "comments": 0, "id": "50834275"}}]};
+const NAV = {"prev": "2026-12-09.html", "next": null};
+const SRC = {gh:["G","GitHub Trending"], ts:["T","Trendshift"], hn:["Y","Hacker News"]};
+const SIG = {new:"NEW", hot:"ACCELERATING", cross:"CROSSOVER", sticky:"STICKY", multi:"MULTI-SOURCE"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = n => (n ?? 0).toLocaleString("en-US");
+const day = new Date(D.date + "T00:00:00Z").toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric",timeZone:"UTC"});
+let filter = "all", theme = null;
+
+function spark(h){
+  if (!h || h.length < 2) return "";
+  const w=70, ht=22, max=Math.max(...h)||1;
+  const pts=h.map((v,i)=>`${(i/(h.length-1))*w},${ht-(v/max)*(ht-2)-1}`).join(" ");
+  return `<svg class="spark" width="${w}" height="${ht}"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function repoRow(r, i){
+  const [o, n] = r.slug.split("/");
+  const by = Object.entries(r.today_by||{}).map(([k,v])=>`${SRC[k][1]}: +${fmt(v)}`).join(" · ");
+  const right = r.today
+    ? `<b>+${fmt(r.today)}</b><span title="${esc(by)}">stars today</span>`
+    : r.hn ? `<b style="color:var(--hn)">${fmt(r.hn.points)}</b><span><a href="https://news.ycombinator.com/item?id=${esc(r.hn.id)}" target="_blank">HN points</a></span>` : "";
+  return `<div class="repo">
+    <div class="rank">${i+1}</div>
+    <div>
+      <a class="name" href="https://github.com/${esc(r.slug)}" target="_blank"><span>${esc(o)} /</span> ${esc(n)}</a>
+      <div class="desc">${esc(r.desc)}</div>
+      <div class="meta">
+        <span class="src">${r.src.map(s=>`<i class="${s}" title="${SRC[s][1]}">${SRC[s][0]}</i>`).join("")}</span>
+        ${r.sig.map(s=>`<span class="pill ${s}">${SIG[s]}</span>`).join("")}
+        ${r.tags.map(t=>`<span class="pill tag">${esc(t)}</span>`).join("")}
+        ${r.mentions.length ? `<span class="muted">mentioned on ${esc(r.mentions.join(", "))}</span>` : ""}
+        ${r.lang ? `<span class="lang">${esc(r.lang)}</span>` : ""}
+        ${r.total ? `<span class="muted">★ ${fmt(r.total)}</span>` : ""}
+      </div>
+    </div>
+    <div class="delta">${right}${spark(r.hist)}</div>
+  </div>`;
+}
+function renderList(){
+  const rows = D.repos.filter(r => (filter==="all" || r.sig.includes(filter)) && (!theme || r.theme===theme));
+  document.getElementById("list").innerHTML = rows.map(repoRow).join("") || `<p class="desc">Nothing in this filter today.</p>`;
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f===filter));
+  document.querySelectorAll(".theme").forEach(t => t.classList.toggle("on", t.dataset.t===theme));
+  document.getElementById("listsub").textContent = theme ? `theme: ${theme} · click again to clear` : "merged & ranked by momentum";
+}
+function opportunities(){
+  // Rule-based: strongest themes, each anchored on its fastest-rising repo.
+  return D.themes.slice(0,3).map(t => {
+    const lead = D.repos.find(r => r.theme===t.name);
+    const fresh = D.repos.filter(r => r.theme===t.name && r.sig.includes("new")).length;
+    return `<div class="idea"><b>${esc(t.name)}</b>
+      <p>${t.count} repos rising${fresh ? `, ${fresh} new today` : ""}. Leader: <a href="https://github.com/${esc(lead.slug)}" target="_blank">${esc(lead.slug)}</a> — ${esc(lead.desc.slice(0,110))}${lead.desc.length>110?"…":""}</p>
+      <div class="why">↳ ${lead.today ? `+${fmt(lead.today)} stars today` : `${fmt(lead.hn?.points)} HN points`}</div></div>`;
+  }).join("");
+}
+function render(){
+  const s = D.stats, sigCount = k => D.repos.filter(r=>r.sig.includes(k)).length;
+  const navBtn = (href, label) => `<a class="btn ${href?"":"off"}" href="${href||"#"}">${label}</a>`;
+  document.getElementById("app").innerHTML = `
+  <header>
+    <div class="brand"><div class="logo"></div>
+      <div><h1>Trend Radar</h1><div class="sub">Daily digest · ${day} · generated ${esc(D.generated)}</div></div></div>
+    <div class="datenav">${navBtn(NAV.prev,"← Previous")}${navBtn(NAV.next,"Next →")}</div>
+  </header>
+  ${D.history_days < 3 ? `<div class="banner">Day ${D.history_days} of history. NEW needs 2 days, ACCELERATING needs 3, STICKY needs 5. Badges and sparklines will fill in as daily runs accumulate.</div>` : ""}
+  <section class="stats">
+    <div class="stat"><b>${s.unique}</b><span>unique repos across ${Object.values(D.counts).filter(Boolean).length} sources</span></div>
+    <div class="stat"><b>${s.multi}</b><span>on 2+ sources</span></div>
+    <div class="stat"><b>${s.new}</b><span>new since last run</span></div>
+    <div class="stat"><b>${s.top_theme_share}%</b><span>of GitHub Trending: ${esc(s.top_theme)}</span></div>
+  </section>
+  <div class="grid">
+    <main>
+      <section class="themes">${D.themes.map(t=>`
+        <div class="theme" data-t="${esc(t.name)}"><div class="t">${esc(t.name)} <em>${t.count} repos</em></div>
+        <div class="bar"><i style="width:${t.width}%"></i></div><p>${esc(t.examples.join(", "))}</p></div>`).join("")}
+      </section>
+      <section class="card">
+        <h2>Watch list <small id="listsub"></small></h2>
+        <div class="tabs">
+          <button class="tab" data-f="all">All<sup>${D.repos.length}</sup></button>
+          ${Object.keys(SIG).map(k=>`<button class="tab" data-f="${k}">${SIG[k][0]+SIG[k].slice(1).toLowerCase()}<sup>${sigCount(k)}</sup></button>`).join("")}
+        </div>
+        <div id="list"></div>
+      </section>
+    </main>
+    <aside class="side">
+      <section class="card"><h2>Strongest themes <small>where to look</small></h2>${opportunities()}</section>
+      <section class="card"><h2>Sources <small>this run</small></h2>
+        ${Object.entries(SRC).map(([k,[l,name]])=>`<div class="srcrow"><span><span class="src"><i class="${k}">${l}</i></span> ${name}</span>
+          <span class="${D.counts[k]?"ok":"bad"}">${D.counts[k] ? `${D.counts[k]} repos` : "failed / none"}</span></div>`).join("")}
+        <div class="note">Fetched directly (no API keys). Hacker News lists only GitHub links on today's front page.</div>
+      </section>
+    </aside>
+  </div>
+  <footer>Trend Radar · <a href="https://github.com/trending">github.com/trending</a> · <a href="https://trendshift.io/">trendshift.io</a> · <a href="https://news.ycombinator.com/">news.ycombinator.com</a></footer>`;
+  document.querySelector(".tabs").addEventListener("click", e => { const b=e.target.closest(".tab"); if(b){filter=b.dataset.f; renderList();} });
+  document.querySelector(".themes").addEventListener("click", e => { const t=e.target.closest(".theme"); if(t){theme = theme===t.dataset.t ? null : t.dataset.t; renderList();} });
+  renderList();
+}
+render();
+</script>
+</body>
+</html>
