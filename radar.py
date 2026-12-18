@@ -51,6 +51,7 @@ class Repo:
     signals: list[str] = field(default_factory=list)
     hist: list[int] = field(default_factory=list)
     topics: list[str] = field(default_factory=list)
+    trap: list[str] = field(default_factory=list)               # trap signs, only when flagged
 
     @property
     def key(self) -> str:
@@ -207,6 +208,9 @@ def open_db() -> sqlite3.Connection:
     cols = {c[1] for c in db.execute("PRAGMA table_info(repos)")}
     if "theme" not in cols:  # databases created before themes were stored
         db.execute("ALTER TABLE repos ADD COLUMN theme TEXT")
+    for col in ("trap_on", "trap_signs", "gone_on"):  # databases created before trap signs
+        if col not in cols:
+            db.execute(f"ALTER TABLE repos ADD COLUMN {col} TEXT")
     return db
 
 
@@ -231,8 +235,9 @@ def enrich(db: sqlite3.Connection, repos: dict[str, Repo], limit: int = 15) -> i
     headers = dict(UA, Accept="application/vnd.github+json")
     if os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    todo = [k for (k,) in db.execute("SELECT repo FROM repos WHERE enriched=0")
-            if k in repos][:limit]
+    signs = trap_scan(db)  # look up the most suspicious first, so age and topics are known the same day
+    todo = [k for (k,) in db.execute("SELECT repo FROM repos WHERE enriched=0") if k in repos]
+    todo = sorted(todo, key=lambda k: -len(signs.get(k, ())))[:limit]
     done = 0
     for key in todo:
         r = repos[key]
@@ -297,6 +302,149 @@ def compute_signals(db: sqlite3.Connection, day: str, repos: dict[str, Repo]) ->
     return history_days
 
 
+# ---------------------------------------------------------------- trap signs
+# Signs shared by repos that GitHub later removed. Worked out on repos first seen up to
+# 2026-12-05 and checked on later days with trap_backtest.py. A flag is evidence, not a verdict.
+TRAP_SIGNS = {
+    "digits": "owner name has a run of 3+ digits",
+    "freewin": "\"free … for Windows\" wording",
+    "lure": "crack / cheat / unlock / uncensored wording",
+    "nolang": "no code language listed",
+    "wave": "4+ owners with digit names first seen the same day",
+    "stuffed": "under 2 weeks old with 15+ topic tags",
+    "cluster": "3+ Trendshift-only repos with near-equal stars that day",
+}
+TRAP_CONTENT = {"freewin", "lure", "stuffed", "cluster"}  # a name shape alone never flags
+TRAP_MIN = 3
+TRAP_MAX_AGE = 30  # days; an older repo is never flagged
+_LURE = re.compile(r"\b(crack(ed)?|cheat|esp|aimbot|spoofer|hwid|executor|activator|keygen|unlock(er|ed)?"
+                   r"|license|bypass|uncensored|macro|mod menu|trainer|addon|add-on)\b", re.I)
+
+
+def trap_scan(db: sqlite3.Connection) -> dict[str, list[str]]:
+    """Signs per repo, for repos that could be flagged (never on GitHub Trending or Hacker News,
+    not known to be older than TRAP_MAX_AGE days). Flagged means is_trap(signs)."""
+    rows = db.execute("""SELECT r.repo, r.slug, r.first_seen, r.desc, r.lang, r.topics, r.created_at,
+        (SELECT group_concat(DISTINCT source) FROM snapshots s WHERE s.repo=r.repo),
+        (SELECT max(stars_today) FROM snapshots s WHERE s.repo=r.repo AND s.source='ts' AND s.date=r.first_seen)
+        FROM repos r""").fetchall()
+    digit_days: dict[str, int] = {}
+    ts_stars: dict[str, list[int]] = {}
+    for _, slug, first, _, _, _, _, srcs, st in rows:
+        if re.search(r"\d{3,}", slug.split("/")[0]):
+            digit_days[first] = digit_days.get(first, 0) + 1
+        if srcs == "ts" and st:
+            ts_stars.setdefault(first, []).append(st)
+    out: dict[str, list[str]] = {}
+    for key, slug, first, desc, lang, topics, created, srcs, st in rows:
+        age = (dt.date.fromisoformat(first) - dt.date.fromisoformat(created[:10])).days if created else None
+        if set((srcs or "").split(",")) & {"gh", "hn"} or (age is not None and age > TRAP_MAX_AGE):
+            continue
+        owner, name = slug.split("/", 1)
+        text = f"{desc or ''} {name.replace('-', ' ')}"
+        digits = bool(re.search(r"\d{3,}", owner))
+        signs = {
+            "digits": digits,
+            "freewin": bool(re.search(r"\bfree\b", text, re.I) and re.search(r"\bwindows\b", text, re.I)),
+            "lure": bool(_LURE.search(text)),
+            "nolang": lang in (None, "", "HTML"),
+            "wave": digits and digit_days.get(first, 0) >= 4,
+            "stuffed": age is not None and age <= 14 and len(json.loads(topics or "[]")) >= 15,
+            "cluster": srcs == "ts" and (st or 0) >= 100
+                       and sum(1 for x in ts_stars.get(first, ()) if abs(x - st) <= 0.03 * st) >= 3,
+        }
+        out[key] = [k for k in TRAP_SIGNS if signs[k]]
+    return out
+
+
+def is_trap(signs: list[str]) -> bool:
+    return len(signs) >= TRAP_MIN and bool(TRAP_CONTENT & set(signs))
+
+
+def update_traps(db: sqlite3.Connection, day: str) -> dict[str, list[str]]:
+    """Store today's flags (trap_on keeps the day a repo was first flagged) and return them."""
+    flagged = {k: s for k, s in trap_scan(db).items() if is_trap(s)}
+    for (key,) in db.execute("SELECT repo FROM repos WHERE trap_on IS NOT NULL AND gone_on IS NULL").fetchall():
+        if key not in flagged:  # e.g. it reached GitHub Trending, or turned out to be an old repo
+            db.execute("UPDATE repos SET trap_on=NULL, trap_signs=NULL WHERE repo=?", (key,))
+    for key, signs in flagged.items():
+        db.execute("UPDATE repos SET trap_on=COALESCE(trap_on, ?), trap_signs=? WHERE repo=?",
+                   (day, json.dumps(signs), key))
+    db.commit()
+    return flagged
+
+
+def recheck_gone(db: sqlite3.Connection, day: str, limit: int = 60) -> int:
+    """Ask GitHub whether flagged repos are still there; a 404 is recorded as removed."""
+    headers = dict(UA, Accept="application/vnd.github+json")
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+    gone = 0
+    for key, slug in db.execute("""SELECT repo, slug FROM repos WHERE trap_on IS NOT NULL AND gone_on IS NULL
+                                   ORDER BY first_seen DESC LIMIT ?""", (limit,)).fetchall():
+        try:
+            resp = requests.get(f"https://api.github.com/repos/{slug}", headers=headers, timeout=TIMEOUT)
+        except requests.RequestException:
+            break
+        if resp.status_code == 403:  # rate limited; try again next run
+            break
+        if resp.status_code == 404:
+            db.execute("UPDATE repos SET gone_on=? WHERE repo=?", (day, key))
+            gone += 1
+    db.commit()
+    return gone
+
+
+def write_wall(db: sqlite3.Connection, day: str) -> Path:
+    rows = db.execute("""SELECT slug, first_seen, desc, trap_signs, gone_on FROM repos
+                         WHERE trap_on IS NOT NULL ORDER BY first_seen DESC, slug""").fetchall()
+    gone = sum(1 for r in rows if r[4])
+    def row(slug: str, first: str, desc: str, signs: str, gone_on: str | None) -> str:
+        signs = json.loads(signs)
+        state = (f'<b class="gone">Removed by GitHub</b><br><small>seen gone {gone_on}</small>' if gone_on
+                 else '<span class="up">Still up</span>')
+        return (f"<tr><td><b>{html.escape(slug)}</b><br><small>{html.escape(desc or '')}</small></td>"
+                f"<td>{first}</td><td><b>{len(signs)} of {len(TRAP_SIGNS)} signs</b><ul>"
+                + "".join(f"<li>{html.escape(TRAP_SIGNS[s])}</li>" for s in signs)
+                + f"</ul></td><td>{state}</td></tr>")
+    page = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trend Radar — trap wall</title>
+<style>
+  :root{{--bg:#f6f5f1;--panel:#fff;--ink:#1c1b19;--muted:#6b6862;--line:#e6e3dc;--trap:#b42318;--trap-soft:#fde8e6;--new:#0f8a5f}}
+  @media (prefers-color-scheme: dark){{:root{{--bg:#111110;--panel:#1b1a18;--ink:#eeece6;--muted:#9b978e;--line:#2c2a27;--trap:#ff8a80;--trap-soft:#33161a;--new:#4cc995}}}}
+  body{{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}}
+  .wrap{{max-width:1000px;margin:0 auto;padding:28px 20px 60px}} a{{color:inherit}}
+  h1{{margin:0 0 6px;font-size:26px}} p{{color:var(--muted);max-width:70ch}}
+  .score{{display:flex;gap:12px;flex-wrap:wrap;margin:18px 0}}
+  .score div{{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 18px}}
+  .score b{{display:block;font-size:24px}}
+  .scroll{{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px}}
+  table{{border-collapse:collapse;width:100%;min-width:640px}} th,td{{text-align:left;vertical-align:top;padding:10px 14px;border-top:1px solid var(--line)}}
+  th{{border-top:0;color:var(--muted);font-weight:500;font-size:13px}} small{{color:var(--muted)}}
+  td:first-child{{overflow-wrap:anywhere}} ul{{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:13px}}
+  .gone{{color:var(--trap)}} .up{{color:var(--muted)}}
+</style></head><body><div class="wrap">
+<p><a href="index.html">← Trend Radar</a></p>
+<h1>Trap wall</h1>
+<p>Repos that showed up on trending lists with the signs below. These are signs, not a verdict: a repo
+listed here is not proven harmful. "Removed by GitHub" means GitHub answered "not found" when this radar asked.
+Names are shown as text only, with no links. Repos first seen before the flag existed were checked from stored history.</p>
+<div class="score"><div><b>{len(rows)}</b>flagged</div><div><b>{gone}</b>since removed by GitHub</div>
+<div><b>{len(rows) - gone}</b>still up</div></div>
+<div class="scroll"><table><tr><th>Repo</th><th>First seen</th><th>Signs</th><th>Now</th></tr>
+{"".join(row(*r) for r in rows)}
+</table></div>
+<p>Updated {day}. A repo is flagged at {TRAP_MIN} or more signs, never when it is on GitHub Trending or
+Hacker News, and never when it is more than {TRAP_MAX_AGE} days old.</p>
+</div></body></html>
+"""
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = OUT_DIR / "traps.html"
+    path.write_text(page, encoding="utf-8")
+    return path
+
+
 # ---------------------------------------------------------------- themes
 THEMES: list[tuple[str, list[str]]] = [
     # Keywords match at word starts ("agent" matches "agents", "ble" won't match "table").
@@ -328,11 +476,12 @@ SRC_LABEL = {"gh": "GitHub", "ts": "Trendshift", "hn": "Hacker News"}
 
 
 def build_payload(day: str, repos: dict[str, Repo], counts: dict[str, int], history_days: int) -> dict:
-    ranked = sorted(repos.values(), key=lambda r: (len(r.sources) > 1, r.momentum,
+    ranked = sorted(repos.values(), key=lambda r: ("trap" not in r.signals, len(r.sources) > 1, r.momentum,
                                                    (r.hn or {}).get("points") or 0), reverse=True)
     themes: dict[str, list[Repo]] = {}
     for r in ranked:
-        themes.setdefault(r.theme, []).append(r)
+        if "trap" not in r.signals:  # flagged repos never count towards a theme
+            themes.setdefault(r.theme, []).append(r)
     theme_list = sorted(themes.items(), key=lambda kv: (kv[0] != "Other", sum(x.momentum for x in kv[1])),
                         reverse=True)
     max_mom = max((sum(x.momentum for x in v) for _, v in theme_list), default=1) or 1
@@ -357,7 +506,7 @@ def build_payload(day: str, repos: dict[str, Repo], counts: dict[str, int], hist
             "slug": r.slug, "desc": r.desc, "lang": r.lang, "today": r.momentum,
             "today_by": r.stars_today, "total": r.stars_total, "src": sorted(r.sources),
             "sig": r.signals, "tags": sorted(r.tags)[:3], "mentions": sorted(r.mentions),
-            "theme": r.theme, "hist": r.hist, "hn": r.hn,
+            "theme": r.theme, "hist": r.hist, "hn": r.hn, "trap": [TRAP_SIGNS[s] for s in r.trap],
         } for r in ranked],
     }
 
@@ -424,6 +573,13 @@ def main() -> int:
     if not args.no_enrich:
         print(f"Enriched     {enrich(db, repos):>3} repos via GitHub API")
     history_days = compute_signals(db, day, repos)
+    for key, signs in update_traps(db, day).items():
+        if key in repos:
+            repos[key].trap = signs
+            repos[key].signals.append("trap")
+    if not args.no_enrich:
+        print(f"Removed      {recheck_gone(db, day):>3} flagged repos now gone from GitHub")
+    write_wall(db, day)
     for r in repos.values():
         r.theme = assign_theme(r)
         db.execute("UPDATE repos SET theme=? WHERE repo=?", (r.theme, r.key))
