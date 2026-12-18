@@ -38,6 +38,7 @@ a small SQLite history so it can show exactly that.
   | `CROSSOVER` | On Trendshift first, on GitHub Trending today |
   | `STICKY` | Trending on 5 of the last 7 days |
   | `MULTI-SOURCE` | On two or more sources today |
+  | `TRAP` | Shows 3+ signs shared by repos GitHub later removed (evidence, not a verdict); listed on `traps.html` |
 
 - **Themes.** Repos are grouped into themes such as *Agent skills & plugins*, *AI video & media* or
   *Self-hosted alternatives*, so the shape of the day is visible at a glance.
